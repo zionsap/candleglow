@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Candleglow</title>
+<meta name="description" content="Give your product photos a soft candlelit glow, right on your phone.">
+<meta name="theme-color" content="#f8d3d2">
+<meta name="apple-mobile-web-app-title" content="Candleglow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/yeseva-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-look" viewBox="0 0 24 24"><rect x="4" y="4" width="11" height="13" rx="2"/><path d="M18 8v10a2 2 0 0 1-2 2H8"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h2M12 16h8"/><circle cx="16" cy="8" r="2.6"/><circle cx="9" cy="16" r="2.6"/></symbol>
+  <symbol id="i-candle" viewBox="0 0 24 24"><path d="M12 2.5c2 2.2 2.6 3.4 2.6 4.6a2.6 2.6 0 0 1-5.2 0c0-1.2.6-2.4 2.6-4.6zM9 12h6v9H9z"/></symbol>
+  <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 3v14h14M3 7h14v14"/></symbol>
+</svg>
+
+<!-- Start -->
+<main id="home">
+  <div class="intro">
+    <h1>Candleglow</h1>
+    <p>Give your product photos a soft candlelit glow.</p>
+  </div>
+  <div class="compare demo" id="demo" style="--x:62%">
+    <img src="img/before.jpg" width="1000" height="1250" alt="Peony candle and two gold watches on a white dish, before editing">
+    <img class="lit" src="img/after.jpg" width="1000" height="1250" alt="The same photo after editing, warmer and pinker">
+    <i class="edge"></i>
+    <input type="range" id="demo-x" min="0" max="100" value="62" aria-label="Drag the candle to compare before and after">
+    <span class="tip" id="tip">Drag the candle</span>
+  </div>
+  <div class="start">
+    <button class="main" data-pick>Choose photos</button>
+    <p>Your photos stay private, on this device.</p>
+    <button class="link" id="install" hidden>Add Candleglow to your home screen</button>
+  </div>
+</main>
+
+<!-- Photos -->
+<section id="photos" hidden>
+  <header>
+    <h2 id="count" role="status"></h2>
+    <button class="quiet" data-pick>Add more</button>
+  </header>
+  <p class="hint" id="hint">Tap a photo to change it.</p>
+  <ul id="grid"></ul>
+  <footer><button class="main" id="save-open">Save photos</button></footer>
+</section>
+
+<!-- Editor -->
+<dialog id="editor" aria-label="Edit photo">
+  <div class="bar">
+    <button class="icon" id="prev" aria-label="Previous photo"><svg><use href="#i-back"/></svg></button>
+    <span id="where"></span>
+    <button class="icon" id="next" aria-label="Next photo"><svg><use href="#i-next"/></svg></button>
+    <button class="done" id="editor-done">Done</button>
+  </div>
+  <div id="stage">
+    <div class="compare" id="view">
+      <canvas id="c-before"></canvas>
+      <canvas id="c-after" class="lit"></canvas>
+      <i class="edge"></i>
+      <input type="range" id="view-x" min="0" max="100" value="100" aria-label="Drag the candle to see the original">
+      <div id="crop-frame" hidden></div>
+      <div id="touch" hidden></div>
+    </div>
+  </div>
+  <div id="panel">
+    <div class="page" id="p-look">
+      <div id="looks"></div>
+      <div class="actions"><button class="quiet" data-all>Use on all photos</button><button class="quiet" data-remove>Remove photo</button></div>
+    </div>
+    <div class="page" id="p-tune" hidden>
+      <div id="sliders"></div>
+      <div class="actions"><button class="quiet" data-all>Use on all photos</button><button class="quiet" id="reset">Start over</button></div>
+    </div>
+    <div class="page" id="p-candle" hidden>
+      <p id="candle-text"></p>
+      <div class="actions"><button class="quiet" id="no-candles">No candles here</button><button class="quiet" id="find-candles">Find them again</button></div>
+    </div>
+    <div class="page" id="p-crop" hidden>
+      <p>Slide the photo to choose what shows.</p>
+      <div class="pair" role="group" aria-label="Shape">
+        <button data-shape="post" aria-pressed="true">Post<small>Instagram and TikTok</small></button>
+        <button data-shape="tall" aria-pressed="false">Full screen<small>TikTok and Stories</small></button>
+      </div>
+      <input type="range" id="crop-x" min="0" max="100" aria-label="Move the crop">
+    </div>
+    <nav role="tablist" aria-label="Editing tools">
+      <button role="tab" data-tab="look" aria-selected="true"><svg><use href="#i-look"/></svg>Looks</button>
+      <button role="tab" data-tab="tune" aria-selected="false"><svg><use href="#i-tune"/></svg>Adjust</button>
+      <button role="tab" data-tab="candle" aria-selected="false"><svg><use href="#i-candle"/></svg>Candles</button>
+      <button role="tab" data-tab="crop" aria-selected="false"><svg><use href="#i-crop"/></svg>Crop</button>
+    </nav>
+  </div>
+</dialog>
+
+<!-- Save -->
+<dialog id="save" aria-labelledby="save-title">
+  <div class="sheet">
+    <button class="icon close" id="save-close" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    <div id="s-choose">
+      <h2 id="save-title">Where are you posting?</h2>
+      <fieldset>
+        <legend class="vh">Choose one or more</legend>
+        <label><input type="checkbox" id="w-post" checked><i class="shape post"></i><span>Instagram and TikTok<small>Portrait post. Works on both.</small></span></label>
+        <label><input type="checkbox" id="w-tall"><i class="shape tall"></i><span>Full screen<small>Fills TikTok and Stories. Crops wide photos more.</small></span></label>
+        <label><input type="checkbox" id="w-full"><i class="shape full"></i><span>Whole photo<small>Nothing cropped. Good for a website.</small></span></label>
+      </fieldset>
+      <button class="main" id="save-go"></button>
+    </div>
+    <div id="s-work" hidden>
+      <h2 id="work-title" role="status"></h2>
+      <div class="taper"><i id="taper"></i></div>
+      <p>Keep this page open until it finishes.</p>
+    </div>
+    <div id="s-ready" hidden>
+      <h2 id="ready-title"></h2>
+      <p id="ready-text"></p>
+      <button class="main" id="ready-save"></button>
+      <div class="actions" id="ready-more"></div>
+      <p class="note" id="ready-note" role="status" hidden></p>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="how" aria-labelledby="how-title">
+  <div class="sheet">
+    <button class="icon close" aria-label="Close" id="how-close"><svg><use href="#i-close"/></svg></button>
+    <h2 id="how-title">Add to your home screen</h2>
+    <ol><li>Open this page in Safari.</li><li>Tap the Share button.</li><li>Choose “Add to Home Screen”.</li></ol>
+    <p>Candleglow then opens like any other app, even without internet.</p>
+  </div>
+</dialog>
+
+<div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
+<input type="file" id="files" accept="image/*" multiple hidden>
+
+<script src="js/engine.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

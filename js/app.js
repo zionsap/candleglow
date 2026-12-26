@@ -36,6 +36,12 @@ const feed = () => {
   }
 };
 
+function thumb(c) {
+  const k = 640 / Math.max(c.width, c.height), t = canvas(Math.round(c.width * k), Math.round(c.height * k)), g = t.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(c, 0, 0, t.width, t.height);
+  return t;
+}
 async function preview(p, first) {
   const turn = p.turn = (p.turn || 0) + 1, stale = () => turn !== p.turn || !photos.includes(p);
   try {
@@ -49,12 +55,15 @@ async function preview(p, first) {
       post: w / h > RATIO.post ? r.crop45 : .5,
       tall: w / h > RATIO.tall ? r.crop916 : .5,
     };
-    const c = paint(r.out, W, H), blob = await jpeg(c, .9);
-    if (stale()) return;
+    const c = paint(r.out, W, H), blob = await jpeg(c, .9), small = await jpeg(thumb(c), .85);
+    if (stale()) { c.width = 0; return; }
     if (p.url) URL.revokeObjectURL(p.url);
+    if (p.small) URL.revokeObjectURL(p.small);
     p.url = URL.createObjectURL(blob);
+    p.small = URL.createObjectURL(small);
     p.ready = true;
     if (current === p) { showAfter(c); drawTool(); }
+    c.width = 0;
   } catch { if (!stale()) p.failed = true; }
   tile(p);
   status();
@@ -78,7 +87,7 @@ function tile(p) {
   const b = document.createElement('button');
   if (p.ready) {
     const img = new Image();
-    img.src = p.url;
+    img.src = p.small;
     img.alt = `Photo ${photos.indexOf(p) + 1}`;
     const at = p.crop.post * 100;
     img.style.objectPosition = p.w / p.h > RATIO.post ? `${at}% 50%` : `50% ${at}%`;
@@ -450,8 +459,30 @@ function ready(files, failed) {
 }
 
 /* ---------- page ---------- */
-for (const b of document.querySelectorAll('[data-pick]')) b.onclick = () => $('files').click();
-$('files').onchange = e => { add([...e.target.files]); e.target.value = ''; };
+// iPhones convert photos (and fetch them from iCloud) after "Add" is tapped, and tell the page nothing
+// until that's done. So: say what's happening, and also check the input in case its event never comes.
+const inputs = [...document.querySelectorAll('.pick input')];
+let polling;
+function stopWaiting() { clearInterval(polling); $('waiting').hidden = true; }
+function take(input) {
+  const files = [...input.files];
+  if (!files.length || input.taken) return;
+  input.taken = true;
+  stopWaiting();
+  add(files);
+}
+for (const input of inputs) {
+  input.addEventListener('click', () => {
+    input.value = '';
+    input.taken = false;
+    clearInterval(polling);
+    polling = setInterval(() => take(input), 700);
+    setTimeout(() => { if (!input.taken && polling) $('waiting').hidden = false; }, 600);
+  });
+  for (const type of ['input', 'change']) input.addEventListener(type, () => take(input));
+  input.addEventListener('cancel', stopWaiting);
+}
+$('waiting').querySelector('button').onclick = () => { $('waiting').hidden = true; };
 addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drop'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
 addEventListener('drop', e => {
@@ -470,3 +501,4 @@ $('install').onclick = () => { if (prompt) prompt.prompt(); else openDialog($('h
 $('how-close').onclick = () => closeDialog($('how'));
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.started = true;

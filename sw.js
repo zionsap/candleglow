@@ -1,5 +1,5 @@
 // Keeps the app working without internet. Raise VERSION when files change.
-const VERSION = 'candleglow-1';
+const VERSION = 'candleglow-2';
 const FILES = ['./', 'css/style.css', 'js/app.js', 'js/photos.js', 'js/zip.js', 'js/engine.js', 'fonts/yeseva-one.woff2', 'fonts/figtree.woff2',
   'img/before.jpg', 'img/after.jpg', 'icons/icon.svg', 'icons/icon-192.png', 'manifest.webmanifest'];
 
@@ -11,7 +11,7 @@ self.addEventListener('activate', e => e.waitUntil(
 // Fresh copy first, saved copy when offline.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(r => {
+  e.respondWith(fetch(e.request.url, { cache: 'no-cache' }).then(r => {
     if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || (e.request.mode === 'navigate' ? caches.match('./') : Response.error()))));
